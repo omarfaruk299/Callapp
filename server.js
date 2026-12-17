@@ -27,7 +27,7 @@ io.on("connection", (socket) => {
   });
 
   // সব সিগন্যাল (offer/answer/ice/call/end) সরাসরি অন্য ইউজারকে পাঠানো হয়
-  ["call", "accept", "reject", "offer", "answer", "ice", "end"].forEach((ev) => {
+  ["call", "accept", "reject", "offer", "answer", "ice", "end", "share"].forEach((ev) => {
     socket.on(ev, (to, data) => {
       const id = users.get(to);
       if (id) io.to(id).emit(ev, socket.data.name, data);
