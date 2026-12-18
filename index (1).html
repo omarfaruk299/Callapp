@@ -1,0 +1,419 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b0f14">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>HD কল</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&display=swap">
+<style>
+:root {
+  --bg: #0b0f14; --card: #151b23; --line: #232c37; --fg: #eef2f6; --dim: #8b98a7;
+  --accent: #34d399; --danger: #ef4444; --blue: #3b82f6;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; overscroll-behavior: none; -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%; }
+button { touch-action: manipulation; }
+#local.back { transform: none; }
+@media (max-height: 480px) and (orientation: landscape) {
+  #bar { padding-block: 8px; gap: 10px; }
+  .ctl { width: 48px; height: 48px; }
+  #local { width: 18%; }
+}
+body { background: var(--bg); color: var(--fg); font-family: 'Hind Siliguri', system-ui, sans-serif; font-size: 16px; }
+button, input, select { font: inherit; }
+[hidden] { display: none !important; }
+
+#lobby { min-height: 100dvh; display: flex; align-items: center; justify-content: center; padding: 20px max(16px, env(safe-area-inset-right)) 20px max(16px, env(safe-area-inset-left)); }
+.panel { width: 100%; max-width: 420px; display: grid; gap: 16px; }
+h1 { margin: 0; font-size: 28px; }
+.sub { margin: 0; color: var(--dim); font-size: 14px; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 16px; display: grid; gap: 10px; }
+.lbl { font-size: 13px; color: var(--dim); }
+.myid { display: flex; align-items: center; gap: 10px; }
+.myid b { font: 700 30px/1 ui-monospace, Menlo, Consolas, monospace; letter-spacing: .12em; flex: 1; }
+.dot { width: 10px; height: 10px; border-radius: 50%; background: #f59e0b; flex: none; }
+.dot.on { background: var(--accent); }
+.row { display: flex; gap: 8px; flex-wrap: wrap; }
+.btn { border: 0; border-radius: 12px; padding: 12px 16px; background: var(--line); color: var(--fg); cursor: pointer; font-weight: 600; }
+.btn:focus-visible, .ctl:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.btn.small { padding: 8px 12px; font-size: 14px; }
+.btn.go { background: var(--accent); color: #04281c; }
+.btn.vid { background: var(--blue); color: #fff; }
+.btn.red { background: var(--danger); color: #fff; }
+.btn[disabled] { opacity: .5; cursor: not-allowed; }
+.btn.wide { flex: 1; min-width: 130px; }
+input[type=text], select { width: 100%; height: 48px; border-radius: 12px; border: 1px solid var(--line); background: var(--bg); color: var(--fg); padding: 0 14px; }
+input[type=text] { font: 600 22px ui-monospace, Menlo, Consolas, monospace; letter-spacing: .12em; text-transform: uppercase; }
+input::placeholder { color: var(--dim); letter-spacing: 0; font: 400 16px 'Hind Siliguri', sans-serif; text-transform: none; }
+.warn { background: #3a2a0c; border: 1px solid #7a5a14; color: #fcd34d; border-radius: 12px; padding: 10px 12px; font-size: 14px; }
+.note { font-size: 13px; color: var(--dim); line-height: 1.5; }
+
+#call { position: fixed; inset: 0; background: #000; display: flex; flex-direction: column; }
+#stage { position: relative; flex: 1; min-height: 0; background: #05070a; }
+#remote { width: 100%; height: 100%; object-fit: contain; background: #05070a; }
+#local { position: absolute; right: max(12px, env(safe-area-inset-right)); top: max(12px, env(safe-area-inset-top)); width: 28%; max-width: 160px; min-width: 96px; aspect-ratio: 3 / 4; object-fit: cover; border-radius: 14px; border: 2px solid #fff; background: #111; transform: scaleX(-1); z-index: 3; }
+#local.screen { transform: none; object-fit: contain; aspect-ratio: 16 / 10; max-width: 200px; }
+#status { position: absolute; left: 0; right: 0; top: max(14px, env(safe-area-inset-top)); text-align: center; z-index: 2; font-weight: 600; text-shadow: 0 1px 6px #000; padding: 0 30% 0 16px; }
+#status small { display: block; font-weight: 400; color: #cbd5e1; }
+#avatar { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; z-index: 1; background: radial-gradient(circle at 50% 40%, #1b2735, #05070a 70%); }
+#avatar .ring { width: 112px; height: 112px; border-radius: 50%; background: var(--card); display: grid; place-items: center; border: 2px solid var(--line); }
+#avatar svg { width: 52px; height: 52px; fill: none; stroke: var(--dim); stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+#peerid { font: 600 20px ui-monospace, Menlo, Consolas, monospace; letter-spacing: .12em; }
+#bar { display: flex; justify-content: center; gap: 14px; padding: 14px 12px max(18px, env(safe-area-inset-bottom)); background: #0b0f14; flex-wrap: wrap; }
+.ctl { width: 58px; height: 58px; border-radius: 50%; border: 0; background: var(--line); color: #fff; cursor: pointer; display: grid; place-items: center; }
+.ctl svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+.ctl.off { background: #fff; color: #111; }
+.ctl.on { background: var(--accent); color: #04281c; }
+.ctl.end { background: var(--danger); }
+.ctl[disabled] { opacity: .35; cursor: not-allowed; }
+
+#incoming { position: fixed; inset: 0; z-index: 20; background: rgba(0,0,0,.78); display: flex; align-items: center; justify-content: center; padding: 16px; }
+#incoming .box { background: var(--card); border: 1px solid var(--line); border-radius: 20px; padding: 24px; width: 100%; max-width: 340px; text-align: center; display: grid; gap: 14px; }
+#incoming .big { font: 700 26px ui-monospace, Menlo, Consolas, monospace; letter-spacing: .12em; }
+#toast { position: fixed; left: 50%; bottom: max(24px, env(safe-area-inset-bottom)); transform: translateX(-50%) translateY(20px); background: #1f2937; color: #fff; padding: 10px 16px; border-radius: 12px; opacity: 0; transition: .25s; z-index: 30; max-width: 90vw; text-align: center; pointer-events: none; }
+#toast.show { opacity: 1; transform: translateX(-50%); }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+
+<main id="lobby">
+  <div class="panel">
+    <div>
+      <h1>HD কল</h1>
+      <p class="sub">অডিও কল, ভিডিও কল আর স্ক্রিন শেয়ার। সরাসরি ফোন থেকে ফোনে।</p>
+    </div>
+
+    <div id="secWarn" class="warn" hidden>এই পেজ HTTPS এ খুলতে হবে, না হলে ক্যামেরা আর মাইক চলবে না।</div>
+
+    <div class="card">
+      <span class="lbl">তোমার আইডি (বন্ধুকে দাও)</span>
+      <div class="myid"><b id="myId">------</b><span class="dot" id="dot" title="অফলাইন"></span></div>
+      <div class="row">
+        <button class="btn small" id="copyId">আইডি কপি</button>
+        <button class="btn small" id="copyLink">লিংক কপি</button>
+      </div>
+      <span class="note" id="netState">সংযোগ হচ্ছে…</span>
+    </div>
+
+    <div class="card">
+      <label class="lbl" for="friend">বন্ধুর আইডি</label>
+      <input type="text" id="friend" maxlength="6" placeholder="বন্ধুর ৬ অক্ষরের আইডি" autocomplete="off" autocapitalize="characters" spellcheck="false">
+      <label class="lbl" for="quality">ভিডিও কোয়ালিটি</label>
+      <select id="quality">
+        <option value="hd" selected>HD 720p (প্রস্তাবিত)</option>
+        <option value="fhd">Full HD 1080p (বেশি নেট লাগবে)</option>
+        <option value="sd">ডাটা সেভার 360p</option>
+      </select>
+      <div class="row">
+        <button class="btn go wide" id="audioBtn" disabled>অডিও কল</button>
+        <button class="btn vid wide" id="videoBtn" disabled>ভিডিও কল</button>
+      </div>
+    </div>
+
+    <p class="note">কল ঢুকতে দুজনকেই এই পেজ খোলা রাখতে হবে। প্রথমবার ব্রাউজার ক্যামেরা আর মাইকের অনুমতি চাইবে, Allow দাও।</p>
+  </div>
+</main>
+
+<section id="call" hidden>
+  <div id="stage">
+    <video id="remote" autoplay playsinline></video>
+    <div id="avatar">
+      <div class="ring"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg></div>
+      <div id="peerid"></div>
+    </div>
+    <div id="status"><span id="stTxt">রিং হচ্ছে…</span><small id="stSub"></small></div>
+    <video id="local" autoplay playsinline muted hidden></video>
+  </div>
+  <div id="bar">
+    <button class="ctl" id="micBtn" aria-label="মাইক বন্ধ বা চালু"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
+    <button class="ctl" id="camBtn" aria-label="ক্যামেরা বন্ধ বা চালু"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10l5-3v10l-5-3"/></svg></button>
+    <button class="ctl" id="flipBtn" aria-label="সামনে বা পিছনের ক্যামেরা"><svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><path d="M9 13a3 3 0 0 1 5-1.5M15 14a3 3 0 0 1-5 1.5M14 10v2h-2M10 16v-2h2"/></svg></button>
+    <button class="ctl" id="shareBtn" aria-label="স্ক্রিন শেয়ার"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4M9 11l3-3 3 3M12 8v6"/></svg></button>
+    <button class="ctl" id="spkBtn" aria-label="রিসিভারের সাউন্ড বন্ধ বা চালু"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z M16 9a4 4 0 0 1 0 6"/></svg></button>
+    <button class="ctl end" id="endBtn" aria-label="কল কাটুন"><svg viewBox="0 0 24 24" style="transform:rotate(135deg)"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/></svg></button>
+  </div>
+</section>
+
+<div id="incoming" hidden role="alertdialog" aria-label="ইনকামিং কল">
+  <div class="box">
+    <div class="lbl" id="inType">ভিডিও কল আসছে</div>
+    <div class="big" id="inFrom">------</div>
+    <div class="row" style="justify-content:center">
+      <button class="btn red wide" id="rejectBtn">কেটে দাও</button>
+      <button class="btn go wide" id="acceptBtn">ধরো</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast" role="status"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script>
+(function () {
+  'use strict';
+  var $ = function (s) { return document.querySelector(s); };
+
+  /* ---------- Settings ---------- */
+  var PREFIX = 'hdcall-';
+  // Mobile data / strict Wi-Fi te kokhono kokhono shudhu STUN diye call lage na.
+  // Tokhon nijer TURN server er tottho niche boshao. Example:
+  // { urls: 'turn:your.turn.host:3478', username: 'user', credential: 'pass' }
+  var ICE = [
+    { urls: 'stun:stun.l.google.com:19302' },
+    { urls: 'stun:stun1.l.google.com:19302' },
+    { urls: 'stun:stun.cloudflare.com:3478' }
+  ];
+  var Q = {
+    hd:  { w: 1280, h: 720,  br: 2500000 },
+    fhd: { w: 1920, h: 1080, br: 5000000 },
+    sd:  { w: 640,  h: 360,  br: 600000 }
+  };
+  var RING_TIMEOUT = 45000;
+
+  /* ---------- State ---------- */
+  var peer = null, myCode = '', cur = null, pending = null;
+  var localStream = null, camTrack = null, screenStream = null;
+  var timerIv = null, t0 = 0, ringTimeout = null, ringCtx = null, ringIv = null, toastT = null;
+  var spkMuted = false, facing = 'user', wakeLock = null;
+  var IS_MOBILE = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Mac/.test(navigator.platform));
+  function lockScreen() { try { if (navigator.wakeLock) navigator.wakeLock.request('screen').then(function (l) { wakeLock = l; }, function () {}); } catch (e) {} }
+  function unlockScreen() { try { if (wakeLock) wakeLock.release(); } catch (e) {} wakeLock = null; }
+  document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible' && cur) lockScreen(); });
+
+  /* ---------- Helpers ---------- */
+  function toast(msg) { var t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(function () { t.classList.remove('show'); }, 2800); }
+  function pad(n) { return n < 10 ? '0' + n : '' + n; }
+  function newCode() { var c = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', s = ''; for (var i = 0; i < 6; i++) s += c[Math.floor(Math.random() * c.length)]; return s; }
+  function clean(v) { return (v || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6); }
+  function store(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } }
+  function copy(text, ok) {
+    function fallback() { var ta = document.createElement('textarea'); ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0'; document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); toast(ok); } catch (e) { toast('কপি হয়নি, হাতে লিখে নাও: ' + text); } ta.remove(); }
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(function () { toast(ok); }, fallback); else fallback();
+  }
+  function media(type, q) {
+    var v = type === 'video' ? { width: { ideal: Q[q].w }, height: { ideal: Q[q].h }, frameRate: { ideal: 30 }, facingMode: 'user' } : false;
+    if (v && IS_MOBILE && window.innerHeight > window.innerWidth) { v.width = { ideal: Q[q].h }; v.height = { ideal: Q[q].w }; }
+    return navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }, video: v });
+  }
+  function mediaError(e) {
+    var n = e && e.name;
+    if (n === 'NotAllowedError' || n === 'SecurityError') return 'ক্যামেরা বা মাইকের অনুমতি দেওয়া হয়নি। ব্রাউজারের সেটিংসে Allow করো।';
+    if (n === 'NotFoundError') return 'ক্যামেরা বা মাইক পাওয়া যায়নি।';
+    if (n === 'NotReadableError') return 'ক্যামেরা বা মাইক অন্য অ্যাপ ব্যবহার করছে।';
+    return 'ক্যামেরা বা মাইক চালু করা যায়নি।';
+  }
+
+  /* ---------- Peer / network ---------- */
+  function setNet(on, text) { $('#dot').classList.toggle('on', on); $('#dot').title = on ? 'অনলাইন' : 'অফলাইন'; $('#netState').textContent = text; $('#audioBtn').disabled = !on; $('#videoBtn').disabled = !on; }
+  function startPeer(code) {
+    myCode = code; store('hdcall-id', code); $('#myId').textContent = code;
+    setNet(false, 'সংযোগ হচ্ছে…');
+    peer = new Peer(PREFIX + code, { debug: 1, config: { iceServers: ICE } });
+    peer.on('open', function () { setNet(true, 'অনলাইন। বন্ধু এই আইডি দিয়ে তোমাকে কল করতে পারবে।'); });
+    peer.on('disconnected', function () { setNet(false, 'নেট চলে গেছে, আবার সংযোগ হচ্ছে…'); try { peer.reconnect(); } catch (e) {} });
+    peer.on('close', function () { setNet(false, 'সংযোগ বন্ধ। পেজ রিফ্রেশ করো।'); });
+    peer.on('error', function (err) {
+      if (err.type === 'unavailable-id') {
+        // Ei ID onno keu use korche (ba onno tab e khola). Notun ID nao.
+        try { peer.destroy(); } catch (e) {}
+        startPeer(newCode());
+      } else if (err.type === 'peer-unavailable') {
+        endCall(); toast('এই আইডিতে কেউ অনলাইনে নেই। আইডি ঠিক আছে কিনা আর বন্ধুর পেজ খোলা আছে কিনা দেখো।');
+      } else if (err.type === 'network' || err.type === 'server-error' || err.type === 'socket-error' || err.type === 'socket-closed') {
+        setNet(false, 'সার্ভারের সাথে সংযোগ হচ্ছে না। নেট দেখো।');
+      } else {
+        toast('সমস্যা: ' + err.type);
+      }
+    });
+    peer.on('call', onIncoming);
+  }
+
+  /* ---------- Ringing ---------- */
+  function startRing() {
+    try { if (navigator.vibrate) navigator.vibrate([400, 300, 400, 1200]); } catch (e) {}
+    try {
+      ringCtx = ringCtx || new (window.AudioContext || window.webkitAudioContext)();
+      var beep = function () {
+        var o = ringCtx.createOscillator(), g = ringCtx.createGain(); o.frequency.value = 440; o.type = 'sine';
+        g.gain.setValueAtTime(0.0001, ringCtx.currentTime); g.gain.exponentialRampToValueAtTime(0.15, ringCtx.currentTime + 0.05); g.gain.exponentialRampToValueAtTime(0.0001, ringCtx.currentTime + 0.8);
+        o.connect(g); g.connect(ringCtx.destination); o.start(); o.stop(ringCtx.currentTime + 0.85);
+      };
+      beep(); ringIv = setInterval(beep, 1800);
+    } catch (e) {}
+  }
+  function stopRing() { clearInterval(ringIv); ringIv = null; try { if (navigator.vibrate) navigator.vibrate(0); } catch (e) {} }
+
+  /* ---------- Incoming ---------- */
+  function onIncoming(call) {
+    if (cur || pending) { call.close(); return; }
+    pending = call;
+    var m = call.metadata || {};
+    $('#inFrom').textContent = (call.peer || '').replace(PREFIX, '');
+    $('#inType').textContent = m.type === 'video' ? 'ভিডিও কল আসছে' : 'অডিও কল আসছে';
+    $('#incoming').hidden = false; startRing();
+    call.on('close', function () { if (pending === call) { pending = null; $('#incoming').hidden = true; stopRing(); toast('মিসড কল'); } });
+  }
+  $('#rejectBtn').addEventListener('click', function () { var c = pending; pending = null; $('#incoming').hidden = true; stopRing(); if (c) c.close(); });
+  $('#acceptBtn').addEventListener('click', function () {
+    var call = pending; if (!call) return;
+    pending = null; $('#incoming').hidden = true; stopRing();
+    var m = call.metadata || {}, type = m.type === 'video' ? 'video' : 'audio', q = Q[m.q] ? m.q : 'hd';
+    media(type, q).then(function (s) {
+      localStream = s; call.answer(s); setupCall(call, type, q);
+    }).catch(function (e) { toast(mediaError(e)); try { call.close(); } catch (x) {} });
+  });
+
+  /* ---------- Outgoing ---------- */
+  function startCall(type) {
+    if (cur || !peer || !peer.open) return;
+    var id = clean($('#friend').value);
+    if (id.length !== 6) { toast('বন্ধুর ৬ অক্ষরের আইডি লেখো'); $('#friend').focus(); return; }
+    if (id === myCode) { toast('নিজের আইডিতে কল করা যায় না'); return; }
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { toast('এই ব্রাউজারে বা HTTP পেজে ক্যামেরা চলবে না। HTTPS লাগবে।'); return; }
+    var q = $('#quality').value;
+    media(type, q).then(function (s) {
+      localStream = s;
+      var call = peer.call(PREFIX + id, s, { metadata: { type: type, q: q } });
+      if (!call) { toast('কল শুরু করা যায়নি'); releaseMedia(); return; }
+      setupCall(call, type, q);
+      ringTimeout = setTimeout(function () { if (cur && !cur.connected) { endCall(); toast('কেউ ধরেনি'); } }, RING_TIMEOUT);
+    }).catch(function (e) { toast(mediaError(e)); });
+  }
+
+  /* ---------- Active call ---------- */
+  function setupCall(call, type, q) {
+    cur = { call: call, type: type, q: q, connected: false, sharing: false };
+    $('#lobby').hidden = true; $('#call').hidden = false;
+    $('#peerid').textContent = (call.peer || '').replace(PREFIX, '');
+    $('#stTxt').textContent = call.metadata && call.open === false && !call._answered ? 'রিং হচ্ছে…' : 'সংযোগ হচ্ছে…';
+    $('#stSub').textContent = '';
+    var isVideo = type === 'video';
+    var loc = $('#local'); loc.hidden = !isVideo; loc.classList.remove('screen');
+    $('#avatar').hidden = false;
+    facing = 'user'; loc.classList.remove('back'); lockScreen();
+    $('#camBtn').hidden = !isVideo; $('#shareBtn').hidden = !isVideo || IS_MOBILE;
+    $('#flipBtn').hidden = !(isVideo && IS_MOBILE);
+    if (isVideo) { loc.srcObject = localStream; camTrack = localStream.getVideoTracks()[0] || null; }
+    $('#micBtn').classList.remove('off'); $('#camBtn').classList.remove('off'); $('#shareBtn').classList.remove('on'); $('#spkBtn').classList.remove('off');
+    spkMuted = false; $('#remote').muted = false;
+    if (!(navigator.mediaDevices && navigator.mediaDevices.getDisplayMedia)) { $('#shareBtn').disabled = true; $('#shareBtn').title = 'এই ব্রাউজারে স্ক্রিন শেয়ার চলে না'; }
+
+    call.on('stream', function (rs) {
+      if (cur.connected) return;
+      cur.connected = true; clearTimeout(ringTimeout);
+      var r = $('#remote'); r.srcObject = rs;
+      var p = r.play(); if (p && p.catch) p.catch(function () { toast('সাউন্ড শুরু করতে স্ক্রিনে একবার ট্যাপ করো'); document.addEventListener('click', function f() { r.play(); document.removeEventListener('click', f); }); });
+      if (isVideo) $('#avatar').hidden = rs.getVideoTracks().length > 0;
+      $('#stTxt').textContent = 'কল চলছে'; t0 = Date.now(); tickTimer(); timerIv = setInterval(tickTimer, 1000);
+      setTimeout(tune, 1500);
+    });
+    call.on('close', function () { if (cur && cur.call === call) { endCall(); toast('কল শেষ'); } });
+    call.on('error', function () { if (cur && cur.call === call) { endCall(); toast('কলে সমস্যা হয়েছে'); } });
+  }
+  function tickTimer() { var s = Math.floor((Date.now() - t0) / 1000); $('#stSub').textContent = pad(Math.floor(s / 60)) + ':' + pad(s % 60) + (cur && cur.type === 'video' ? '  ·  ' + cur.q.toUpperCase() : ''); }
+
+  // Video bitrate baro, jate HD thake
+  function tune() {
+    if (!cur || cur.type !== 'video') return;
+    try {
+      cur.call.peerConnection.getSenders().forEach(function (s) {
+        if (!s.track || s.track.kind !== 'video') return;
+        var p = s.getParameters(); if (!p.encodings || !p.encodings.length) p.encodings = [{}];
+        p.encodings[0].maxBitrate = Q[cur.q].br; s.setParameters(p);
+      });
+    } catch (e) {}
+  }
+
+  function releaseMedia() {
+    if (localStream) localStream.getTracks().forEach(function (t) { t.stop(); });
+    if (screenStream) screenStream.getTracks().forEach(function (t) { t.stop(); });
+    localStream = null; screenStream = null; camTrack = null;
+  }
+  function endCall() {
+    unlockScreen(); clearTimeout(ringTimeout); clearInterval(timerIv); timerIv = null;
+    var c = cur; cur = null;
+    if (c) { try { c.call.close(); } catch (e) {} }
+    releaseMedia();
+    $('#remote').srcObject = null; $('#local').srcObject = null;
+    $('#call').hidden = true; $('#lobby').hidden = false;
+  }
+
+  /* ---------- Controls ---------- */
+  $('#micBtn').addEventListener('click', function () {
+    if (!localStream) return; var t = localStream.getAudioTracks()[0]; if (!t) return;
+    t.enabled = !t.enabled; this.classList.toggle('off', !t.enabled); toast(t.enabled ? 'মাইক চালু' : 'মাইক বন্ধ');
+  });
+  $('#camBtn').addEventListener('click', function () {
+    if (!camTrack) return; camTrack.enabled = !camTrack.enabled; this.classList.toggle('off', !camTrack.enabled); toast(camTrack.enabled ? 'ক্যামেরা চালু' : 'ক্যামেরা বন্ধ');
+  });
+  $('#spkBtn').addEventListener('click', function () {
+    spkMuted = !spkMuted; $('#remote').muted = spkMuted; this.classList.toggle('off', spkMuted); toast(spkMuted ? 'সামনের জনের সাউন্ড বন্ধ' : 'সাউন্ড চালু');
+  });
+  $('#flipBtn').addEventListener('click', function () {
+    if (!cur || cur.type !== 'video' || cur.sharing) return;
+    var btn = this, next = facing === 'user' ? 'environment' : 'user', q = Q[cur.q];
+    btn.disabled = true;
+    if (camTrack) camTrack.stop();
+    navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: next }, width: { ideal: q.h }, height: { ideal: q.w }, frameRate: { ideal: 30 } }, audio: false }).then(function (ns) {
+      var nt = ns.getVideoTracks()[0], was = camTrack ? camTrack.enabled : true, s = videoSender();
+      nt.enabled = was;
+      if (s) s.replaceTrack(nt);
+      if (camTrack) localStream.removeTrack(camTrack);
+      localStream.addTrack(nt); camTrack = nt; facing = next;
+      var loc = $('#local'); loc.srcObject = localStream; loc.classList.toggle('back', next === 'environment');
+      setTimeout(tune, 500);
+    }).catch(function () { toast('ক্যামেরা বদলানো যায়নি'); }).then(function () { btn.disabled = false; });
+  });
+  function videoSender() { try { return cur.call.peerConnection.getSenders().filter(function (s) { return s.track && s.track.kind === 'video'; })[0]; } catch (e) { return null; } }
+  function stopShare() {
+    if (!cur || !cur.sharing) return;
+    cur.sharing = false;
+    var s = videoSender();
+    if (s && camTrack) s.replaceTrack(camTrack);
+    if (screenStream) { screenStream.getTracks().forEach(function (t) { t.stop(); }); screenStream = null; }
+    var loc = $('#local'); loc.srcObject = localStream; loc.classList.remove('screen');
+    $('#shareBtn').classList.remove('on'); setTimeout(tune, 500);
+  }
+  $('#shareBtn').addEventListener('click', function () {
+    if (!cur) return;
+    if (cur.sharing) { stopShare(); return; }
+    navigator.mediaDevices.getDisplayMedia({ video: { frameRate: { ideal: 30 } }, audio: false }).then(function (ds) {
+      var t = ds.getVideoTracks()[0], s = videoSender();
+      if (!s) { ds.getTracks().forEach(function (x) { x.stop(); }); toast('স্ক্রিন শেয়ার শুরু করা যায়নি'); return; }
+      screenStream = ds; cur.sharing = true;
+      s.replaceTrack(t);
+      try { t.contentHint = 'detail'; } catch (e) {}
+      var loc = $('#local'); loc.srcObject = ds; loc.classList.add('screen');
+      $('#shareBtn').classList.add('on'); t.onended = stopShare; setTimeout(tune, 500);
+    }).catch(function (e) { if (e && e.name !== 'NotAllowedError') toast('স্ক্রিন শেয়ার শুরু করা যায়নি'); });
+  });
+  $('#endBtn').addEventListener('click', function () { endCall(); });
+
+  /* ---------- Lobby ---------- */
+  $('#audioBtn').addEventListener('click', function () { startCall('audio'); });
+  $('#videoBtn').addEventListener('click', function () { startCall('video'); });
+  $('#friend').addEventListener('input', function (e) { e.target.value = clean(e.target.value); });
+  $('#friend').addEventListener('keydown', function (e) { if (e.key === 'Enter') startCall('video'); });
+  $('#copyId').addEventListener('click', function () { copy(myCode, 'আইডি কপি হয়েছে'); });
+  $('#copyLink').addEventListener('click', function () { copy(location.origin + location.pathname + '?call=' + myCode, 'লিংক কপি হয়েছে'); });
+  window.addEventListener('beforeunload', function () { try { if (peer) peer.destroy(); } catch (e) {} });
+
+  /* ---------- Boot ---------- */
+  if (!window.isSecureContext) $('#secWarn').hidden = false;
+  if (typeof Peer === 'undefined') { setNet(false, 'PeerJS লাইব্রেরি লোড হয়নি। নেট চেক করে রিফ্রেশ দাও।'); return; }
+  var qs = '';
+  try { qs = clean(new URLSearchParams(location.search).get('call')); } catch (e) {}
+  if (qs) $('#friend').value = qs;
+  var saved = clean(store('hdcall-id'));
+  startPeer(saved.length === 6 ? saved : newCode());
+})();
+</script>
+</body>
+</html>
